@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Анализ поступления</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --line: #d8deea;
+      --text: #1b2637;
+      --muted: #5d6880;
+      --accent: #1e4ed8;
+      --accent-2: #0e7490;
+      --danger: #b91c1c;
+      --ok: #166534;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Arial", sans-serif;
+      background: radial-gradient(1200px 600px at 0% -20%, #dbeafe, transparent 50%),
+                  radial-gradient(1200px 600px at 100% -20%, #e0f2fe, transparent 50%),
+                  var(--bg);
+      color: var(--text);
+    }
+    header {
+      padding: 24px 20px;
+      background: linear-gradient(110deg, #1d4ed8, #0f172a);
+      color: #fff;
+    }
+    header h1 { margin: 0; font-size: 28px; }
+    header p { margin: 6px 0 0; color: #dbeafe; }
+    main {
+      max-width: 1240px;
+      margin: 20px auto 40px;
+      padding: 0 16px;
+      display: grid;
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+    }
+    .title {
+      margin: 0 0 12px;
+      font-size: 20px;
+      color: #0f172a;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 10px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    input, select, button {
+      font: inherit;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+    }
+    button {
+      border: 0;
+      background: var(--accent);
+      color: white;
+      cursor: pointer;
+      transition: transform .05s ease-in-out, filter .15s ease-in-out;
+    }
+    button:hover { filter: brightness(1.06); }
+    button:active { transform: translateY(1px); }
+    button.secondary { background: var(--accent-2); }
+    button.ghost {
+      background: #eef2ff;
+      color: #1e40af;
+      border: 1px solid #c7d2fe;
+    }
+    button.danger {
+      background: var(--danger);
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: end;
+    }
+    .status {
+      min-height: 24px;
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      white-space: pre-wrap;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+    }
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      background: #fbfcff;
+    }
+    .metric .k {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .metric .v {
+      margin-top: 6px;
+      font-size: 21px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .metric .sub {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .table-wrap {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: auto;
+      max-height: 500px;
+      background: #fff;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 1120px;
+    }
+    th, td {
+      padding: 7px 9px;
+      border-bottom: 1px solid #edf0f6;
+      text-align: left;
+      white-space: nowrap;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #f8fafc;
+      color: #334155;
+      z-index: 1;
+    }
+    .pager {
+      margin-top: 8px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    canvas {
+      width: 100%;
+      height: 280px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+    }
+    .ok { color: var(--ok); }
+    .bad { color: var(--danger); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Анализ поступления</h1>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2 class="title">1. Загрузка и обновление данных</h2>
+      <div class="grid">
+        <div class="field">
+          <label>День приёмной кампании</label>
+          <select id="daySelect"></select>
+        </div>
+        <div class="field">
+          <label>Загрузить CSV вручную (1 общий файл или 4 файла ОП)</label>
+          <input id="fileInput" type="file" multiple accept=".csv">
+        </div>
+      </div>
+      <div class="actions" style="margin-top: 10px;">
+        <button id="btnImportFiles">Импортировать выбранные CSV</button>
+        <button id="btnClearDb" class="danger">Очистить БД</button>
+      </div>
+      <div id="status" class="status"></div>
+    </section>
+
+    <section class="card">
+      <h2 class="title">2. Фильтры и выборка</h2>
+      <div class="grid">
+        <div class="field">
+          <label>День</label>
+          <select id="fDay"></select>
+        </div>
+        <div class="field">
+          <label>ОП</label>
+          <select id="fProgram">
+            <option value="ALL">Вся БД</option>
+            <option value="PM">ПМ</option>
+            <option value="IVT">ИВТ</option>
+            <option value="ITSS">ИТСС</option>
+            <option value="IB">ИБ</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Согласие</label>
+          <select id="fConsent">
+            <option value="all">Все</option>
+            <option value="1">Только с согласием</option>
+            <option value="0">Только без согласия</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Мин. сумма баллов</label>
+          <input id="fMinScore" type="number" min="0" max="310">
+        </div>
+        <div class="field">
+          <label>Приоритет (для выбранной ОП)</label>
+          <select id="fPriority">
+            <option value="">Любой</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Сортировка</label>
+          <select id="fSortBy">
+            <option value="total_score">Сумма баллов</option>
+            <option value="id">ID</option>
+            <option value="priority">Приоритет</option>
+            <option value="physics_score">Физика/ИКТ</option>
+            <option value="russian_score">Русский</option>
+            <option value="math_score">Математика</option>
+            <option value="achievements_score">ИД</option>
+            <option value="consent">Согласие</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Порядок</label>
+          <select id="fSortDir">
+            <option value="desc">По убыванию</option>
+            <option value="asc">По возрастанию</option>
+          </select>
+        </div>
+      </div>
+      <div class="actions" style="margin-top: 10px;">
+        <button id="btnApplyFilters">Применить фильтры</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="title">3. Сводка дня и проходные баллы</h2>
+      <div id="metrics" class="metrics"></div>
+    </section>
+
+    <section class="card">
+      <h2 class="title">4. Списки абитуриентов (только просмотр)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Согласие</th>
+              <th>Приор. ПМ</th>
+              <th>Приор. ИВТ</th>
+              <th>Приор. ИТСС</th>
+              <th>Приор. ИБ</th>
+              <th>Текущий приоритет</th>
+              <th>Физ/ИКТ</th>
+              <th>Рус</th>
+              <th>Мат</th>
+              <th>ИД</th>
+              <th>Сумма</th>
+              <th>Дата</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <button id="btnPrev" class="ghost">Назад</button>
+        <button id="btnNext" class="ghost">Вперёд</button>
+        <span id="pagerInfo"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="title">5. Динамика проходного балла</h2>
+      <canvas id="chart" width="1180" height="320"></canvas>
+    </section>
+
+    <section class="card">
+      <h2 class="title">6. PDF-отчёт</h2>
+      <div class="actions">
+        <button id="btnReport">Сформировать и скачать PDF</button>
+      </div>
+      <div class="status">Отчёт включает: дату/время, проходные, динамику, списки зачисленных и статистику по приоритетам.</div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      page: 0,
+      pageSize: 200,
+      total: 0
+    };
+
+    const daySelect = document.getElementById("daySelect");
+    const fDay = document.getElementById("fDay");
+    const statusEl = document.getElementById("status");
+
+    function setStatus(text) {
+      statusEl.textContent = text;
+    }
+
+    async function api(url, options = {}) {
+      const response = await fetch(url, {
+        headers: { "Content-Type": "application/json" },
+        ...options
+      });
+      const contentType = response.headers.get("content-type") || "";
+      if (!response.ok) {
+        let err = `HTTP ${response.status}`;
+        if (contentType.includes("application/json")) {
+          const body = await response.json();
+          err += `: ${body.error || JSON.stringify(body)}`;
+        }
+        throw new Error(err);
+      }
+      if (contentType.includes("application/json")) return response.json();
+      return response;
+    }
+
+    function selectedDay() {
+      return daySelect.value;
+    }
+
+    function fillDayOptions(daysFromServer) {
+      const dayValues = ["01.08", "02.08", "03.08", "04.08"];
+      for (const select of [daySelect, fDay]) {
+        const prev = select.value;
+        select.innerHTML = "";
+        for (const day of dayValues) {
+          const option = document.createElement("option");
+          option.value = day;
+          option.textContent = day;
+          select.appendChild(option);
+        }
+        if (prev && dayValues.includes(prev)) {
+          select.value = prev;
+        } else if (daysFromServer.length > 0) {
+          select.value = daysFromServer[daysFromServer.length - 1].day;
+        }
+      }
+    }
+
+    async function refreshDays() {
+      const data = await api("/api/days");
+      fillDayOptions(data.days || []);
+    }
+
+    async function importSelectedFiles() {
+      const day = selectedDay();
+      const input = document.getElementById("fileInput");
+      if (!input.files || input.files.length === 0) {
+        throw new Error("Выбери хотя бы один CSV файл");
+      }
+      setStatus(`Импорт файлов (${input.files.length}) для дня ${day}...`);
+      const files = [];
+      for (const file of input.files) {
+        files.push({ name: file.name, text: await file.text() });
+      }
+      const res = await api("/api/import-files", {
+        method: "POST",
+        body: JSON.stringify({ day, files })
+      });
+      setStatus(`Файлы импортированы. Добавлено: ${res.result.added}, удалено: ${res.result.removed}, обновлено: ${res.result.updated}, время: ${res.result.import_seconds}с`);
+      await refreshDays();
+      fDay.value = day;
+      await refreshDashboard();
+    }
+
+    async function clearDatabase() {
+      const ok = window.confirm("Удалить все данные из базы?");
+      if (!ok) return;
+      setStatus("Очистка базы...");
+      const res = await api("/api/clear-db", {
+        method: "POST",
+        body: JSON.stringify({ confirm: true })
+      });
+      const deleted = (res.result && res.result.deleted) || {};
+      setStatus(
+        `База очищена. snapshots: ${deleted.snapshots || 0}, applicants: ${deleted.applicants || 0}, applications: ${deleted.applications || 0}, current_state: ${deleted.current_state || 0}`
+      );
+      state.page = 0;
+      await refreshDays();
+      await refreshDashboard();
+    }
+
+    function card(title, value, sub = "") {
+      const div = document.createElement("div");
+      div.className = "metric";
+      div.innerHTML = `<div class="k">${title}</div><div class="v">${value}</div><div class="sub">${sub}</div>`;
+      return div;
+    }
+
+    function passingLabel(info) {
+      return info.status === "OK" ? String(info.passing_score) : "НЕДОБОР";
+    }
+
+    async function refreshSummary() {
+      const day = fDay.value;
+      const data = await api(`/api/summary?day=${encodeURIComponent(day)}`);
+      const metrics = document.getElementById("metrics");
+      metrics.innerHTML = "";
+
+      metrics.appendChild(card("Уникальных абитуриентов", data.total_unique, `День: ${data.day || "-"}`));
+      metrics.appendChild(card("Согласия", data.consent_yes, `Без согласия: ${data.consent_no}`));
+
+      for (const program of ["PM", "IVT", "ITSS", "IB"]) {
+        const count = (data.program_counts || {})[program] || 0;
+        const pass = (data.passing || {})[program] || { status: "NEDOBOR", admitted_count: 0, seats: 0 };
+        const cls = pass.status === "OK" ? "ok" : "bad";
+        const c = card(
+          `${program}: заявлений`,
+          count,
+          `Проходной: <span class="${cls}">${passingLabel(pass)}</span>, зачислено: ${pass.admitted_count}/${pass.seats}`
+        );
+        metrics.appendChild(c);
+      }
+    }
+
+    async function refreshTable() {
+      const day = fDay.value;
+      const program = document.getElementById("fProgram").value;
+      const consent = document.getElementById("fConsent").value;
+      const minTotal = document.getElementById("fMinScore").value.trim();
+      const priority = document.getElementById("fPriority").value;
+      const sortBy = document.getElementById("fSortBy").value;
+      const sortDir = document.getElementById("fSortDir").value;
+
+      const query = new URLSearchParams({
+        day,
+        program,
+        consent,
+        sort_by: sortBy,
+        sort_dir: sortDir,
+        limit: String(state.pageSize),
+        offset: String(state.page * state.pageSize)
+      });
+      if (minTotal) query.set("min_total", minTotal);
+      if (priority) query.set("priority", priority);
+
+      const data = await api(`/api/applicants?${query.toString()}`);
+      state.total = data.total || 0;
+
+      const body = document.getElementById("tableBody");
+      body.innerHTML = "";
+      for (const item of data.items || []) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${item.id}</td>
+          <td>${item.consent ? "Да" : "Нет"}</td>
+          <td>${item.priority_pm ?? ""}</td>
+          <td>${item.priority_ivt ?? ""}</td>
+          <td>${item.priority_itss ?? ""}</td>
+          <td>${item.priority_ib ?? ""}</td>
+          <td>${item.priority_for_program ?? ""}</td>
+          <td>${item.physics_score}</td>
+          <td>${item.russian_score}</td>
+          <td>${item.math_score}</td>
+          <td>${item.achievements_score}</td>
+          <td>${item.total_score}</td>
+          <td>${item.load_date || ""}</td>
+        `;
+        body.appendChild(tr);
+      }
+
+      const from = state.total === 0 ? 0 : state.page * state.pageSize + 1;
+      const to = Math.min((state.page + 1) * state.pageSize, state.total);
+      document.getElementById("pagerInfo").textContent = `Показано ${from}-${to} из ${state.total}`;
+    }
+
+    function drawLine(ctx, x1, y1, x2, y2, color, width = 2) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+
+    function drawCircle(ctx, x, y, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    async function refreshDynamics() {
+      const data = await api("/api/passing-dynamics");
+      const canvas = document.getElementById("chart");
+      const ctx = canvas.getContext("2d");
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const days = data.days || [];
+      const series = data.series || {};
+      const programs = ["PM", "IVT", "ITSS", "IB"];
+      const colors = { PM: "#dc2626", IVT: "#1d4ed8", ITSS: "#15803d", IB: "#a16207" };
+
+      const left = 55, top = 20, width = canvas.width - 90, height = canvas.height - 55;
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(left, top, width, height);
+
+      const values = [];
+      for (const p of programs) {
+        for (const v of (series[p] || [])) if (typeof v === "number") values.push(v);
+      }
+      const min = values.length ? Math.floor((Math.min(...values) - 5) / 5) * 5 : 120;
+      const max = values.length ? Math.ceil((Math.max(...values) + 5) / 5) * 5 : 320;
+
+      const dayHasAnyValue = days.map((_, idx) =>
+        programs.some((p) => typeof (series[p] || [])[idx] === "number")
+      );
+
+      for (let i = 0; i <= 5; i++) {
+        const y = top + (height * i / 5);
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.beginPath();
+        ctx.moveTo(left, y);
+        ctx.lineTo(left + width, y);
+        ctx.stroke();
+
+        const val = Math.round(max - (max - min) * i / 5);
+        ctx.fillStyle = "#475569";
+        ctx.font = "12px Segoe UI";
+        ctx.fillText(String(val), 10, y + 4);
+      }
+
+      if (days.length > 0) {
+        const step = days.length === 1 ? 0 : width / (days.length - 1);
+
+        // Highlight days where passing score is unavailable for all programs.
+        for (let i = 0; i < days.length; i++) {
+          if (dayHasAnyValue[i]) continue;
+          const centerX = left + i * step;
+          const x1 = days.length === 1 ? left : Math.max(left, centerX - step / 2);
+          const x2 = days.length === 1 ? left + width : Math.min(left + width, centerX + step / 2);
+          ctx.fillStyle = "rgba(148, 163, 184, 0.12)";
+          ctx.fillRect(x1, top, Math.max(1, x2 - x1), height);
+        }
+
+        ctx.fillStyle = "#475569";
+        ctx.font = "12px Segoe UI";
+        for (let i = 0; i < days.length; i++) {
+          const x = left + i * step;
+          ctx.beginPath();
+          ctx.moveTo(x, top + height);
+          ctx.lineTo(x, top + height + 5);
+          ctx.strokeStyle = "#64748b";
+          ctx.stroke();
+          const label = dayHasAnyValue[i] ? days[i] : `${days[i]} НД`;
+          ctx.fillStyle = dayHasAnyValue[i] ? "#475569" : "#64748b";
+          ctx.fillText(label, x - (dayHasAnyValue[i] ? 18 : 28), canvas.height - 10);
+        }
+      }
+
+      for (const p of programs) {
+        const vals = series[p] || [];
+        if (!vals.length) continue;
+        let prevPoint = null;
+        for (let i = 0; i < vals.length; i++) {
+          const v = vals[i];
+          if (typeof v !== "number") {
+            prevPoint = null;
+            continue;
+          }
+          const x = left + (days.length <= 1 ? 0 : i * width / (days.length - 1));
+          const y = top + (max - v) * height / Math.max(1, (max - min));
+          if (prevPoint) {
+            drawLine(ctx, prevPoint[0], prevPoint[1], x, y, colors[p], 2);
+          }
+          drawCircle(ctx, x, y, colors[p]);
+          prevPoint = [x, y];
+        }
+      }
+
+      let lx = left + 10;
+      const ly = top + 16;
+      ctx.font = "12px Segoe UI";
+      for (const p of programs) {
+        drawLine(ctx, lx, ly - 4, lx + 16, ly - 4, colors[p], 3);
+        ctx.fillStyle = "#0f172a";
+        ctx.fillText(p, lx + 20, ly);
+        lx += 78;
+      }
+
+      ctx.fillStyle = "#64748b";
+      ctx.font = "11px Segoe UI";
+      ctx.fillText("НД = недобор (проходной балл не рассчитан)", left + width - 265, top + 16);
+    }
+
+    async function refreshDashboard() {
+      await refreshSummary();
+      await refreshTable();
+      await refreshDynamics();
+    }
+
+    async function downloadReport() {
+      const day = fDay.value;
+      window.location.href = `/api/report?day=${encodeURIComponent(day)}`;
+    }
+
+    async function safeRun(fn) {
+      try {
+        await fn();
+      } catch (error) {
+        setStatus(String(error.message || error));
+      }
+    }
+
+    document.getElementById("btnImportFiles").addEventListener("click", () => safeRun(importSelectedFiles));
+    document.getElementById("btnClearDb").addEventListener("click", () => safeRun(clearDatabase));
+    document.getElementById("btnApplyFilters").addEventListener("click", () => safeRun(async () => {
+      state.page = 0;
+      await refreshDashboard();
+    }));
+    document.getElementById("btnPrev").addEventListener("click", () => safeRun(async () => {
+      if (state.page <= 0) return;
+      state.page -= 1;
+      await refreshTable();
+    }));
+    document.getElementById("btnNext").addEventListener("click", () => safeRun(async () => {
+      const maxPage = Math.floor((state.total - 1) / state.pageSize);
+      if (state.page >= maxPage) return;
+      state.page += 1;
+      await refreshTable();
+    }));
+    document.getElementById("btnReport").addEventListener("click", () => safeRun(downloadReport));
+    fDay.addEventListener("change", () => safeRun(async () => {
+      state.page = 0;
+      await refreshDashboard();
+    }));
+
+    safeRun(async () => {
+      await refreshDays();
+      setStatus("Готово. Выбери CSV-файлы и загрузи их вручную.");
+      await refreshDashboard();
+    });
+  </script>
+</body>
+</html>
